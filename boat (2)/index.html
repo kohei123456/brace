@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BRACE OS">
+<title>BRACE AI企業OS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:#0A0E1A;color:#E8EAF0;font-family:'Hiragino Sans','Meiryo',sans-serif;display:flex;flex-direction:column;}
+
+/* API画面 */
+#api{position:fixed;inset:0;background:#0A0E1A;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:999;}
+.alogo{width:60px;height:60px;background:linear-gradient(135deg,#FF6B35,#FF3B70);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#fff;margin-bottom:16px;box-shadow:0 0 24px rgba(255,107,53,0.5);}
+.atitle{font-size:18px;font-weight:900;letter-spacing:2px;margin-bottom:8px;}
+.asub{font-size:12px;color:#6B7A99;margin-bottom:28px;text-align:center;line-height:1.6;}
+.abox{width:100%;max-width:340px;}
+.albl{font-size:11px;color:#FF6B35;font-weight:700;margin-bottom:6px;}
+.ainwrap{background:rgba(255,255,255,0.06);border:1px solid #1E2D45;border-radius:10px;padding:11px 14px;display:flex;gap:8px;margin-bottom:10px;}
+.ainwrap input{background:none;border:none;outline:none;color:#E8EAF0;font-size:13px;width:100%;font-family:inherit;}
+.anote{font-size:11px;color:#6B7A99;background:rgba(255,255,255,0.03);border:1px solid #1E2D45;border-radius:8px;padding:10px 12px;margin-bottom:16px;line-height:1.7;}
+.abtn{width:100%;padding:13px;background:linear-gradient(135deg,#FF6B35,#FF3B70);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+.aerr{color:#FF3B70;font-size:11px;margin-top:6px;text-align:center;display:none;}
+
+/* メインアプリ */
+#app{display:none;flex:1;flex-direction:column;height:100%;}
+#app.show{display:flex;}
+
+/* ヘッダー */
+.hd{background:#111827;border-bottom:1px solid #1E2D45;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.logo{width:34px;height:34px;background:linear-gradient(135deg,#FF6B35,#FF3B70);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;color:#fff;flex-shrink:0;}
+.hdinfo{flex:1;}
+.hdinfo h1{font-size:11px;font-weight:900;letter-spacing:2px;color:#fff;}
+.hdsub{font-size:9px;color:#FF6B35;display:flex;align-items:center;gap:3px;margin-top:1px;}
+.dot{width:5px;height:5px;background:#00FF88;border-radius:50%;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.hdright{display:flex;gap:3px;align-items:center;}
+.tb{background:rgba(255,255,255,0.05);border:1px solid transparent;border-radius:5px;padding:3px 7px;color:#6B7A99;font-size:9px;cursor:pointer;font-weight:700;font-family:inherit;}
+.tb.on{background:rgba(255,107,53,0.15);border-color:rgba(255,107,53,0.4);color:#FF6B35;}
+.keybtn{background:rgba(255,255,255,0.05);border:1px solid #1E2D45;border-radius:5px;padding:3px 7px;color:#6B7A99;font-size:10px;cursor:pointer;font-family:inherit;}
+
+/* メイン */
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+.panel{display:none;flex:1;overflow:hidden;flex-direction:column;}
+.panel.on{display:flex;}
+
+/* 数値バー */
+.kpibar{padding:6px 10px;border-bottom:1px solid #1E2D45;display:flex;gap:4px;flex-shrink:0;}
+.kpi{background:rgba(255,255,255,0.04);border:1px solid #1E2D45;border-radius:7px;padding:5px 6px;flex:1;text-align:center;cursor:pointer;}
+.kpi:hover{border-color:rgba(255,107,53,0.3);}
+.kpiv{font-size:12px;font-weight:900;color:#FF6B35;}
+.kpil{color:#6B7A99;font-size:8px;margin-top:1px;}
+
+/* 経営陣ボタン - 直書き */
+.execbar{padding:5px 10px;border-bottom:1px solid #1E2D45;display:flex;gap:4px;overflow-x:auto;flex-shrink:0;}
+.execbar::-webkit-scrollbar{display:none;}
+.ebtn{border-radius:14px;padding:4px 10px;font-size:10px;cursor:pointer;white-space:nowrap;font-weight:700;font-family:inherit;border:1px solid;}
+
+/* クイックコマンド */
+.qbar{padding:5px 10px;border-bottom:1px solid #1E2D45;display:flex;gap:4px;overflow-x:auto;flex-shrink:0;}
+.qbar::-webkit-scrollbar{display:none;}
+.qbtn{background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:14px;padding:4px 10px;color:#FF9060;font-size:10px;cursor:pointer;white-space:nowrap;font-weight:700;font-family:inherit;}
+
+/* メッセージ */
+.msgs{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:12px;}
+.msgs::-webkit-scrollbar{width:3px;}
+.msgs::-webkit-scrollbar-thumb{background:#1E2D45;border-radius:2px;}
+.msys{background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.2);border-radius:10px;padding:10px 12px;font-size:11px;color:#FF9060;line-height:1.7;text-align:center;}
+.musr{display:flex;justify-content:flex-end;}
+.mbbl{background:linear-gradient(135deg,#FF6B35,#FF3B70);border-radius:16px 16px 4px 16px;padding:9px 12px;max-width:75%;font-size:12px;line-height:1.6;}
+.mt{font-size:9px;color:rgba(255,255,255,0.5);margin-top:3px;text-align:right;}
+.magt{display:flex;gap:7px;align-items:flex-start;}
+.av{width:32px;height:32px;min-width:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;border:1px solid rgba(255,255,255,0.1);}
+.an{font-size:9px;font-weight:700;margin-bottom:3px;}
+.ab{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:4px 14px 14px 14px;padding:10px 12px;max-width:86%;font-size:11px;line-height:1.85;}
+.tyw{display:flex;gap:7px;align-items:flex-start;}
+.tyd{background:rgba(255,255,255,0.04);border-radius:4px 14px 14px 14px;padding:10px 13px;display:flex;gap:4px;align-items:center;}
+.tydot{width:6px;height:6px;border-radius:50%;animation:ta 1.2s infinite;}
+.tydot:nth-child(2){animation-delay:.2s;}
+.tydot:nth-child(3){animation-delay:.4s;}
+@keyframes ta{0%,100%{transform:scale(.7);opacity:.4}50%{transform:scale(1.3);opacity:1}}
+
+/* 入力 */
+.iarea{padding:8px 10px;background:#0A0E1A;border-top:1px solid #1E2D45;display:flex;gap:6px;align-items:center;flex-shrink:0;}
+.iwrap{flex:1;background:rgba(255,255,255,0.06);border:1px solid #1E2D45;border-radius:18px;padding:8px 13px;}
+.iwrap input{background:none;border:none;outline:none;color:#E8EAF0;font-size:12px;width:100%;font-family:inherit;}
+.iwrap input::placeholder{color:#6B7A99;}
+.sbtn{width:36px;height:36px;background:linear-gradient(135deg,#FF6B35,#FF3B70);border:none;border-radius:50%;cursor:pointer;font-size:15px;color:#fff;flex-shrink:0;}
+.sbtn:disabled{background:#1E2D45;cursor:default;}
+
+/* スクロールエリア */
+.scr{flex:1;overflow-y:auto;padding:12px;}
+.scr::-webkit-scrollbar{width:3px;}
+.scr::-webkit-scrollbar-thumb{background:#1E2D45;border-radius:2px;}
+.slbl{font-size:10px;color:#6B7A99;letter-spacing:2px;margin-bottom:7px;margin-top:4px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;}
+.card{background:rgba(255,255,255,0.03);border-radius:10px;padding:10px;border:1px solid rgba(255,255,255,0.06);}
+.cem{font-size:20px;margin-bottom:5px;}
+.ccn{font-size:11px;font-weight:700;margin-bottom:2px;}
+.ccr{font-size:9px;font-weight:700;}
+.ccd{font-size:8px;color:#6B7A99;margin-top:2px;line-height:1.4;}
+
+/* タスク */
+.kh{font-size:12px;color:#FF6B35;font-weight:700;margin-bottom:10px;}
+.kcard{background:rgba(255,255,255,0.03);border-radius:9px;padding:10px 11px;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start;border:1px solid rgba(255,255,255,0.05);}
+.kcard.done{opacity:.4;}
+.kcard.done .ktxt{text-decoration:line-through;}
+.kem{font-size:18px;}
+.kinf{flex:1;}
+.kmeta{display:flex;align-items:center;gap:5px;margin-bottom:3px;}
+.kagt{font-size:11px;font-weight:700;}
+.pb{font-size:8px;font-weight:700;padding:2px 6px;border-radius:3px;}
+.ph{background:rgba(255,59,112,0.2);color:#FF3B70;}
+.pm{background:rgba(255,159,67,0.2);color:#FF9F43;}
+.pl{background:rgba(84,160,255,0.2);color:#54A0FF;}
+.ktxt{font-size:11px;color:#CCC;line-height:1.5;}
+.kck{width:20px;height:20px;border-radius:5px;border:2px solid #2A3A55;background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;}
+.kck.on{background:#00FF88;border-color:#00FF88;}
+
+/* 設定 */
+.sh{font-size:12px;color:#FF6B35;font-weight:700;margin-bottom:10px;}
+.scard{background:rgba(255,255,255,0.03);border:1px solid #1E2D45;border-radius:10px;padding:14px;margin-bottom:10px;}
+.stitle{font-size:11px;font-weight:700;color:#FF9060;margin-bottom:10px;}
+.srow{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.srow:last-child{margin-bottom:0;}
+.slb{font-size:11px;color:#CCC;flex:1;}
+.sin{background:rgba(255,255,255,0.06);border:1px solid #1E2D45;border-radius:7px;padding:5px 9px;color:#E8EAF0;font-size:11px;font-family:inherit;width:120px;text-align:right;outline:none;}
+.sun{font-size:10px;color:#6B7A99;width:18px;}
+.savebtn{width:100%;padding:11px;background:linear-gradient(135deg,#FF6B35,#FF3B70);border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:4px;}
+.saveok{text-align:center;color:#00FF88;font-size:11px;margin-top:6px;display:none;}
+
+/* 料金 */
+.ptbl{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:11px;}
+.ptbl th{background:rgba(255,107,53,0.12);color:#FF9060;padding:6px 8px;text-align:left;border-bottom:1px solid #1E2D45;}
+.ptbl td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,0.04);}
+.pc{background:rgba(255,255,255,0.03);border:1px solid rgba(255,107,53,0.15);border-radius:10px;padding:12px;margin-bottom:10px;}
+.pct{font-size:12px;font-weight:700;color:#FF6B35;margin-bottom:8px;}
+.pci{font-size:11px;color:#CCC;line-height:1.9;}
+
+.lbar{height:2px;background:linear-gradient(90deg,#FF6B35,#FF3B70);position:fixed;top:0;left:0;width:0;z-index:9999;transition:width .3s;}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fi{animation:fi .25s ease forwards;}
+</style>
+</head>
+<body>
+<div class="lbar" id="lbar"></div>
+
+<!-- API入力画面 -->
+<div id="api">
+  <div class="alogo">B</div>
+  <div class="atitle">BRACE AI-OS</div>
+  <div class="asub">Anthropic APIキーを入力して起動してください。<br>キーはこのデバイスにのみ保存されます。</div>
+  <div class="abox">
+    <div class="albl">🔑 APIキー</div>
+    <div class="ainwrap">
+      <input type="password" id="akin" placeholder="sk-ant-api03-..." autocomplete="off">
+      <span style="cursor:pointer;color:#6B7A99" onclick="var i=document.getElementById('akin');i.type=i.type=='password'?'text':'password'">👁</span>
+    </div>
+    <div class="anote">
+      ・キーはこのデバイスのみに保存<br>
+      ・API利用料が発生します（従量課金）<br>
+      ・取得：console.anthropic.com
+    </div>
+    <button class="abtn" onclick="startApp()">🚀 起動する</button>
+    <div class="aerr" id="aerr">sk-ant- から始まるキーを入力してください</div>
+  </div>
+</div>
+
+<!-- メインアプリ -->
+<div id="app">
+  <!-- ヘッダー -->
+  <div class="hd">
+    <div class="logo">B</div>
+    <div class="hdinfo">
+      <h1>BRACE AI-OS</h1>
+      <div class="hdsub"><div class="dot"></div>Claude API 接続中</div>
+    </div>
+    <div class="hdright">
+      <button class="tb on" onclick="showPanel('chat',this)">チャット</button>
+      <button class="tb" onclick="showPanel('team',this)">チーム</button>
+      <button class="tb" onclick="showPanel('tasks',this)">タスク</button>
+      <button class="tb" onclick="showPanel('price',this)">料金</button>
+      <button class="tb" onclick="showPanel('settings',this)">⚙️</button>
+      <button class="keybtn" onclick="doLogout()">🔑</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- チャットパネル -->
+    <div class="panel on" id="panel-chat">
+
+      <!-- KPIバー（タップで設定へ） -->
+      <div class="kpibar">
+        <div class="kpi" onclick="showPanel('settings',document.querySelectorAll('.tb')[4])">
+          <div class="kpiv" id="kv1">¥6.2M</div><div class="kpil">月次目標</div>
+        </div>
+        <div class="kpi" onclick="showPanel('settings',document.querySelectorAll('.tb')[4])">
+          <div class="kpiv" id="kv2">79%</div><div class="kpil">利益率</div>
+        </div>
+        <div class="kpi" onclick="showPanel('settings',document.querySelectorAll('.tb')[4])">
+          <div class="kpiv" id="kv3">0</div><div class="kpil">会員数</div>
+        </div>
+        <div class="kpi" onclick="showPanel('settings',document.querySelectorAll('.tb')[4])">
+          <div class="kpiv" id="kv4">3%</div><div class="kpil">解約率</div>
+        </div>
+      </div>
+
+      <!-- 経営陣ボタン（HTMLに直書き） -->
+      <div class="execbar">
+        <button class="ebtn" style="color:#FF6B35;border-color:#FF6B3555;background:#FF6B3515" onclick="sendMsg('CEOとして現在の数値を見て今月の最優先戦略を決定してください')">👔 CEO</button>
+        <button class="ebtn" style="color:#45B7D1;border-color:#45B7D155;background:#45B7D115" onclick="sendMsg('CMOとして現在の数値を見て今日の広告戦略と具体的な施策を提案してください')">📣 CMO</button>
+        <button class="ebtn" style="color:#F7DC6F;border-color:#F7DC6F55;background:#F7DC6F15" onclick="sendMsg('CFOとして現在の数値を分析して収益改善の具体的な提案を出してください')">💰 CFO</button>
+        <button class="ebtn" style="color:#4ECDC4;border-color:#4ECDC455;background:#4ECDC415" onclick="sendMsg('COOとして業務フローの問題点と改善案を提案してください')">⚙️ COO</button>
+        <button class="ebtn" style="color:#96CEB4;border-color:#96CEB455;background:#96CEB415" onclick="sendMsg('CSOとして競合状況を分析して差別化戦略を提案してください')">🔬 CSO</button>
+        <button class="ebtn" style="color:#DDA0DD;border-color:#DDA0DD55;background:#DDA0DD15" onclick="sendMsg('CTOとしてサービスの技術的改善点と優先実装機能を提案してください')">💻 CTO</button>
+      </div>
+
+      <!-- クイックコマンド -->
+      <div class="qbar">
+        <button class="qbtn" onclick="sendMsg('競艇予想サービスの初回営業スクリプトを作って')">📞 初回営業</button>
+        <button class="qbtn" onclick="sendMsg('競艇予想サービスのクロージングスクリプトを作って')">🔥 クロージング</button>
+        <button class="qbtn" onclick="sendMsg('競艇初心者への顧客対応トークを作って')">👶 初心者対応</button>
+        <button class="qbtn" onclick="sendMsg('競艇中級者への顧客対応トークを作って')">🏆 中級者対応</button>
+        <button class="qbtn" onclick="sendMsg('競艇ヘビーユーザーへの対応トークを作って')">💎 ヘビー対応</button>
+        <button class="qbtn" onclick="sendMsg('LINE登録からアップセルまでの全シナリオを作って')">📱 LINEシナリオ</button>
+        <button class="qbtn" onclick="sendMsg('よくある質問への返答テンプレを作って')">❓ よくある質問</button>
+        <button class="qbtn" onclick="sendMsg('SNS投稿文を1週間分作って')">📸 SNS1週間分</button>
+        <button class="qbtn" onclick="sendMsg('予想師ブランディングスクリプトを作って')">🎯 予想師ブランディング</button>
+        <button class="qbtn" onclick="sendMsg('今日の広告戦略を作って')">📣 広告戦略</button>
+        <button class="qbtn" onclick="sendMsg('収益改善案を3つ出して')">💰 収益改善</button>
+        <button class="qbtn" onclick="sendMsg('競合分析レポートを作って')">🔍 競合分析</button>
+      </div>
+
+      <div class="msgs" id="msgs"></div>
+
+      <div class="iarea">
+        <div class="iwrap">
+          <input type="text" id="inp" placeholder="なんでも聞いてください... (Enterで送信)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();doSend();}"
+            oninput="document.getElementById('sbtn').disabled=!this.value.trim()">
+        </div>
+        <button class="sbtn" id="sbtn" onclick="doSend()" disabled>↑</button>
+      </div>
+    </div>
+
+    <!-- チームパネル -->
+    <div class="panel" id="panel-team">
+      <div class="scr">
+        <div class="slbl">── 経営陣</div>
+        <div class="g2">
+          <div class="card" style="border-color:#FF6B3533"><div class="cem">👔</div><div class="ccn">白波 剛</div><div class="ccr" style="color:#FF6B35">CEO</div><div class="ccd">大局観型・攻め姿勢</div></div>
+          <div class="card" style="border-color:#4ECDC433"><div class="cem">⚙️</div><div class="ccn">東條 律子</div><div class="ccr" style="color:#4ECDC4">COO</div><div class="ccd">冷静・プロセス重視</div></div>
+          <div class="card" style="border-color:#45B7D133"><div class="cem">📣</div><div class="ccn">海野 蒼</div><div class="ccr" style="color:#45B7D1">CMO</div><div class="ccd">感情型・共感重視</div></div>
+          <div class="card" style="border-color:#96CEB433"><div class="cem">🔬</div><div class="ccn">藤代 諒</div><div class="ccr" style="color:#96CEB4">CSO</div><div class="ccd">分析特化・冷静</div></div>
+          <div class="card" style="border-color:#DDA0DD33"><div class="cem">💻</div><div class="ccn">御堂 玲</div><div class="ccr" style="color:#DDA0DD">CTO</div><div class="ccd">論理型・完璧主義</div></div>
+          <div class="card" style="border-color:#F7DC6F33"><div class="cem">💰</div><div class="ccn">桐島 豊</div><div class="ccr" style="color:#F7DC6F">CFO</div><div class="ccd">合理主義・数字至上</div></div>
+        </div>
+        <div class="slbl">── AI社員</div>
+        <div class="g3">
+          <div class="card" style="border-color:#FF6B6B33"><div class="cem">🌪️</div><div class="ccn" style="font-size:10px">KAZE</div><div class="ccr" style="color:#FF6B6B">広告AI</div></div>
+          <div class="card" style="border-color:#FF9F4333"><div class="cem">🌊</div><div class="ccn" style="font-size:10px">NAMI</div><div class="ccr" style="color:#FF9F43">コンテンツAI</div></div>
+          <div class="card" style="border-color:#54A0FF33"><div class="cem">🌀</div><div class="ccn" style="font-size:10px">SHIO</div><div class="ccr" style="color:#54A0FF">SNS AI</div></div>
+          <div class="card" style="border-color:#9B59B633"><div class="cem">⚡</div><div class="ccn" style="font-size:10px">RYUSEI</div><div class="ccr" style="color:#9B59B6">営業AI</div></div>
+          <div class="card" style="border-color:#00D2D333"><div class="cem">🎯</div><div class="ccn" style="font-size:10px">MINATO</div><div class="ccr" style="color:#00D2D3">アップセルAI</div></div>
+          <div class="card" style="border-color:#48DBFB33"><div class="cem">☁️</div><div class="ccn" style="font-size:10px">SORA</div><div class="ccr" style="color:#48DBFB">CS AI</div></div>
+          <div class="card" style="border-color:#FF9FF333"><div class="cem">🌸</div><div class="ccn" style="font-size:10px">HARU</div><div class="ccr" style="color:#FF9FF3">解約防止AI</div></div>
+          <div class="card" style="border-color:#BDC3C733"><div class="cem">🔍</div><div class="ccn" style="font-size:10px">REIKON</div><div class="ccr" style="color:#BDC3C7">競合分析AI</div></div>
+          <div class="card" style="border-color:#FECA5733"><div class="cem">📈</div><div class="ccn" style="font-size:10px">RIEKI</div><div class="ccr" style="color:#FECA57">利益最大化AI</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- タスクパネル -->
+    <div class="panel" id="panel-tasks">
+      <div class="scr">
+        <div class="kh">📋 本日のタスク一覧</div>
+        <div class="kcard" id="k0"><div class="kem">🌪️</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#FF6B6B">KAZE</span><span class="pb ph">高</span></div><div class="ktxt">昨日の広告CPAを確認・1,500円超の広告を停止する</div></div><div class="kck" onclick="togTask(0)"></div></div>
+        <div class="kcard" id="k1"><div class="kem">🌀</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#54A0FF">SHIO</span><span class="pb ph">高</span></div><div class="ktxt">朝7時投稿（今日のレース情報）を出稿する</div></div><div class="kck" onclick="togTask(1)"></div></div>
+        <div class="kcard" id="k2"><div class="kem">⚡</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#9B59B6">RYUSEI</span><span class="pb ph">高</span></div><div class="ktxt">昨日の新規LINE登録者へ初回フォローメッセージ送信</div></div><div class="kck" onclick="togTask(2)"></div></div>
+        <div class="kcard" id="k3"><div class="kem">🌸</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#FF9FF3">HARU</span><span class="pb ph">高</span></div><div class="ktxt">解約申請ユーザーへ引き止めメッセージを送付する</div></div><div class="kck" onclick="togTask(3)"></div></div>
+        <div class="kcard" id="k4"><div class="kem">🌊</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#FF9F43">NAMI</span><span class="pb pm">中</span></div><div class="ktxt">LP改善点抽出→コピー改善→メルマガ配信</div></div><div class="kck" onclick="togTask(4)"></div></div>
+        <div class="kcard" id="k5"><div class="kem">🔍</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#BDC3C7">REIKON</span><span class="pb pm">中</span></div><div class="ktxt">競合サイト巡回→価格・コンテンツ変化を記録する</div></div><div class="kck" onclick="togTask(5)"></div></div>
+        <div class="kcard" id="k6"><div class="kem">📈</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#FECA57">RIEKI</span><span class="pb pm">中</span></div><div class="ktxt">収益シミュレーション更新→コスト一覧確認</div></div><div class="kck" onclick="togTask(6)"></div></div>
+        <div class="kcard" id="k7"><div class="kem">🎯</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#00D2D3">MINATO</span><span class="pb pl">低</span></div><div class="ktxt">アクティブユーザー分析→アップセルオファー送付</div></div><div class="kck" onclick="togTask(7)"></div></div>
+        <div class="kcard" id="k8"><div class="kem">☁️</div><div class="kinf"><div class="kmeta"><span class="kagt" style="color:#48DBFB">SORA</span><span class="pb pl">低</span></div><div class="ktxt">問い合わせ仕分け→テンプレ返信→FAQ更新案作成</div></div><div class="kck" onclick="togTask(8)"></div></div>
+      </div>
+    </div>
+
+    <!-- 料金パネル -->
+    <div class="panel" id="panel-price">
+      <div class="scr">
+        <div class="kh">💰 価格設計（確定版）</div>
+        <div class="pc"><div class="pct">🎯 単品購入</div>
+          <table class="ptbl">
+            <tr><th>ランク</th><th>価格</th><th>内容</th></tr>
+            <tr><td>エントリー</td><td style="color:#00FF88;font-weight:700">500円</td><td>推奨艇1点</td></tr>
+            <tr><td>スタンダード</td><td style="color:#FF9F43;font-weight:700">3,000円</td><td>根拠＋買い目3点</td></tr>
+            <tr><td>プレミアム</td><td style="color:#54A0FF;font-weight:700">10,000円</td><td>全データ＋解説</td></tr>
+            <tr><td>エキスパート</td><td style="color:#FF3B70;font-weight:700">20,000円</td><td>完全分析＋直コメント</td></tr>
+          </table>
+        </div>
+        <div class="pc"><div class="pct">📦 12レースパック</div>
+          <table class="ptbl">
+            <tr><th>プラン</th><th>価格</th><th>実質単価</th></tr>
+            <tr><td>エントリー</td><td style="color:#00FF88;font-weight:700">10,000円</td><td>833円/件</td></tr>
+            <tr><td>スタンダード</td><td style="color:#FF9F43;font-weight:700">30,000円</td><td>2,500円/件</td></tr>
+            <tr><td>プレミアム</td><td style="color:#54A0FF;font-weight:700">100,000円</td><td>8,333円/件</td></tr>
+            <tr><td>エキスパート</td><td style="color:#FF3B70;font-weight:700">200,000円</td><td>16,667円/件</td></tr>
+          </table>
+        </div>
+        <div class="pc"><div class="pct">⭐ 高額コース</div>
+          <div class="pci">VIPコース：月50,000円<br>　・プレミアム予想 月3件込み<br>　・SG・G1予想 月1件込み<br>　・予想師への質問権（月5回）<br><br>プラチナコース：月100,000円<br>　・プレミアム予想 月無制限<br>　・専用LINEグループ（予想師直通）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 設定パネル -->
+    <div class="panel" id="panel-settings">
+      <div class="scr">
+        <div class="sh">⚙️ 会社設定</div>
+        <div class="scard">
+          <div class="stitle">📊 KPI数値目標（タップで編集）</div>
+          <div class="srow"><span class="slb">月次売上目標</span><input class="sin" id="s1" value="6.2M"><span class="sun">円</span></div>
+          <div class="srow"><span class="slb">利益率目標</span><input class="sin" id="s2" type="number" value="79"><span class="sun">%</span></div>
+          <div class="srow"><span class="slb">有料会員数</span><input class="sin" id="s3" type="number" value="0"><span class="sun">名</span></div>
+          <div class="srow"><span class="slb">解約率</span><input class="sin" id="s4" type="number" value="3"><span class="sun">%</span></div>
+          <div class="srow"><span class="slb">今月の広告費</span><input class="sin" id="s5" value="100,000"><span class="sun">円</span></div>
+        </div>
+        <div class="scard">
+          <div class="stitle">🏢 会社情報</div>
+          <div class="srow"><span class="slb">会社名</span><input class="sin" id="s6" value="BRACE" style="text-align:left;width:130px"></div>
+          <div class="srow"><span class="slb">サービス内容</span><input class="sin" id="s7" value="競艇予想情報" style="text-align:left;width:130px"></div>
+          <div class="srow"><span class="slb">現在の課題</span><input class="sin" id="s8" value="新規会員獲得" style="text-align:left;width:130px"></div>
+        </div>
+        <button class="savebtn" onclick="saveSettings()">💾 保存して経営陣に共有する</button>
+        <div class="saveok" id="saveok">✅ 保存しました！経営陣が最新数値で動きます。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var apiKey = '';
+var history = [];
+var settings = {s1:'6.2M',s2:'79',s3:'0',s4:'3',s5:'100,000',s6:'BRACE',s7:'競艇予想情報',s8:'新規会員獲得'};
+
+function loadSettings(){
+  var s = localStorage.getItem('bs');
+  if(s){ settings = JSON.parse(s); }
+  document.getElementById('s1').value = settings.s1;
+  document.getElementById('s2').value = settings.s2;
+  document.getElementById('s3').value = settings.s3;
+  document.getElementById('s4').value = settings.s4;
+  document.getElementById('s5').value = settings.s5;
+  document.getElementById('s6').value = settings.s6;
+  document.getElementById('s7').value = settings.s7;
+  document.getElementById('s8').value = settings.s8;
+  updateKPI();
+}
+
+function saveSettings(){
+  settings.s1 = document.getElementById('s1').value;
+  settings.s2 = document.getElementById('s2').value;
+  settings.s3 = document.getElementById('s3').value;
+  settings.s4 = document.getElementById('s4').value;
+  settings.s5 = document.getElementById('s5').value;
+  settings.s6 = document.getElementById('s6').value;
+  settings.s7 = document.getElementById('s7').value;
+  settings.s8 = document.getElementById('s8').value;
+  localStorage.setItem('bs', JSON.stringify(settings));
+  updateKPI();
+  var ok = document.getElementById('saveok');
+  ok.style.display = 'block';
+  setTimeout(function(){ ok.style.display = 'none'; }, 3000);
+}
+
+function updateKPI(){
+  document.getElementById('kv1').textContent = settings.s1;
+  document.getElementById('kv2').textContent = settings.s2 + '%';
+  document.getElementById('kv3').textContent = settings.s3;
+  document.getElementById('kv4').textContent = settings.s4 + '%';
+}
+
+function getSystemPrompt(){
+  return 'あなたはBRACE AI企業OSの経営チームです。\n\n【現在の会社データ】\n会社名：' + settings.s6 + '\nサービス：' + settings.s7 + '\n現在の課題：' + settings.s8 + '\n月次売上目標：' + settings.s1 + '円\n利益率目標：' + settings.s2 + '%\n有料会員数：' + settings.s3 + '名\n解約率：' + settings.s4 + '%\n広告費：' + settings.s5 + '円\n\n【価格設計】\n単品：エントリー500円、スタンダード3000円、プレミアム10000円、エキスパート20000円\n12レースパック：10000円〜200000円\nVIP月50000円、プラチナ月100000円\n\n【返答ルール】\n1. 質問に最適なAI社員または役員として返答する\n2. 返答冒頭に「[名前 / 役職]」を明記する\n3. 上記の実際の数値を使って具体的に回答する\n4. 会員数が0の場合は「まず最初の会員獲得が急務」と指摘する\n5. 即実行できるレベルで具体的に回答する\n6. 日本語で回答する\n7. 的中・回収率の保証表現は絶対に使わない';
+}
+
+function showPanel(name, el){
+  var panels = document.querySelectorAll('.panel');
+  for(var i=0; i<panels.length; i++) panels[i].classList.remove('on');
+  var tbs = document.querySelectorAll('.tb');
+  for(var i=0; i<tbs.length; i++) tbs[i].classList.remove('on');
+  document.getElementById('panel-'+name).classList.add('on');
+  if(el) el.classList.add('on');
+}
+
+function togTask(i){
+  var card = document.getElementById('k'+i);
+  var ck = card.querySelector('.kck');
+  card.classList.toggle('done');
+  ck.classList.toggle('on');
+  ck.textContent = ck.classList.contains('on') ? '✓' : '';
+}
+
+function startApp(){
+  var key = document.getElementById('akin').value.trim();
+  if(!key.startsWith('sk-ant-')){
+    document.getElementById('aerr').style.display = 'block';
+    return;
+  }
+  document.getElementById('aerr').style.display = 'none';
+  apiKey = key;
+  localStorage.setItem('bak', key);
+  document.getElementById('api').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  loadSettings();
+  addSys('BRACE AI企業OS 起動完了\nClaude APIに接続しました。\n経営陣ボタン（CEO/CMO/CFO等）を押すと\n設定した数値をもとに判断・提案をします。\n⚙️設定タブから数値を入力してください。');
+}
+
+function doLogout(){
+  if(confirm('APIキーをリセットしますか？')){
+    localStorage.removeItem('bak');
+    apiKey = '';
+    history = [];
+    document.getElementById('akin').value = '';
+    document.getElementById('api').style.display = 'flex';
+    document.getElementById('app').classList.remove('show');
+  }
+}
+
+function now(){
+  return new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+}
+
+function addSys(txt){
+  var m = document.getElementById('msgs');
+  var d = document.createElement('div');
+  d.className = 'fi';
+  d.innerHTML = '<div class="msys">' + txt.replace(/\n/g,'<br>') + '</div>';
+  m.appendChild(d);
+  m.scrollTop = m.scrollHeight;
+}
+
+function addUser(txt){
+  var m = document.getElementById('msgs');
+  var d = document.createElement('div');
+  d.className = 'fi';
+  d.innerHTML = '<div class="musr"><div class="mbbl">' + txt.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '<div class="mt">' + now() + '</div></div></div>';
+  m.appendChild(d);
+  m.scrollTop = m.scrollHeight;
+}
+
+function addAgent(color, em, name, role, html){
+  var m = document.getElementById('msgs');
+  var d = document.createElement('div');
+  d.className = 'fi';
+  d.innerHTML = '<div class="magt"><div class="av" style="background:' + color + '18;border-color:' + color + '44">' + em + '</div><div style="flex:1;min-width:0"><div class="an" style="color:' + color + '">' + name + ' / ' + role + '</div><div class="ab" style="border-color:' + color + '22">' + html + '<div class="mt">' + now() + '</div></div></div></div>';
+  m.appendChild(d);
+  m.scrollTop = m.scrollHeight;
+}
+
+function showTyping(color, em, name){
+  var m = document.getElementById('msgs');
+  var d = document.createElement('div');
+  d.id = 'typ';
+  d.className = 'fi';
+  d.innerHTML = '<div class="tyw"><div class="av" style="background:' + color + '18;border-color:' + color + '44">' + em + '</div><div><div class="an" style="color:' + color + '">' + name + ' が考え中...</div><div class="tyd"><div class="tydot" style="background:' + color + '"></div><div class="tydot" style="background:' + color + '"></div><div class="tydot" style="background:' + color + '"></div></div></div></div>';
+  m.appendChild(d);
+  m.scrollTop = m.scrollHeight;
+}
+
+function removeTyping(){
+  var t = document.getElementById('typ');
+  if(t) t.remove();
+}
+
+function detectAgent(txt){
+  var t = txt.toLowerCase();
+  if(t.includes('ryusei')||t.includes('営業ai')) return {color:'#9B59B6',em:'⚡',name:'RYUSEI',role:'営業AI'};
+  if(t.includes('nami')||t.includes('コンテンツai')) return {color:'#FF9F43',em:'🌊',name:'NAMI',role:'コンテンツAI'};
+  if(t.includes('shio')||t.includes('sns')) return {color:'#54A0FF',em:'🌀',name:'SHIO',role:'SNS AI'};
+  if(t.includes('sora')||t.includes('cs ai')) return {color:'#48DBFB',em:'☁️',name:'SORA',role:'CS AI'};
+  if(t.includes('haru')||t.includes('解約防止')) return {color:'#FF9FF3',em:'🌸',name:'HARU',role:'解約防止AI'};
+  if(t.includes('reikon')||t.includes('競合分析')) return {color:'#BDC3C7',em:'🔍',name:'REIKON',role:'競合分析AI'};
+  if(t.includes('rieki')||t.includes('利益最大化')) return {color:'#FECA57',em:'📈',name:'RIEKI',role:'利益最大化AI'};
+  if(t.includes('minato')||t.includes('アップセル')) return {color:'#00D2D3',em:'🎯',name:'MINATO',role:'アップセルAI'};
+  if(t.includes('cmo')||t.includes('海野')||t.includes('マーケ')||t.includes('広告')) return {color:'#45B7D1',em:'📣',name:'海野 蒼',role:'CMO'};
+  if(t.includes('cfo')||t.includes('桐島')||t.includes('収益')||t.includes('財務')) return {color:'#F7DC6F',em:'💰',name:'桐島 豊',role:'CFO'};
+  if(t.includes('coo')||t.includes('東條')) return {color:'#4ECDC4',em:'⚙️',name:'東條 律子',role:'COO'};
+  if(t.includes('cso')||t.includes('藤代')||t.includes('戦略')) return {color:'#96CEB4',em:'🔬',name:'藤代 諒',role:'CSO'};
+  if(t.includes('cto')||t.includes('御堂')||t.includes('技術')) return {color:'#DDA0DD',em:'💻',name:'御堂 玲',role:'CTO'};
+  return {color:'#FF6B35',em:'👔',name:'白波 剛',role:'CEO'};
+}
+
+async function sendMsg(txt){
+  if(!txt || !txt.trim()) return;
+  addUser(txt);
+  document.getElementById('inp').value = '';
+  document.getElementById('sbtn').disabled = true;
+  history.push({role:'user', content:txt});
+  var ag = detectAgent(txt);
+  showTyping(ag.color, ag.em, ag.name);
+  document.getElementById('lbar').style.width = '40%';
+  try {
+    var resp = await fetch('/.netlify/functions/claude', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','x-api-key':apiKey},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        system: getSystemPrompt(),
+        messages: history
+      })
+    });
+    document.getElementById('lbar').style.width = '80%';
+    if(!resp.ok){
+      var err = await resp.json();
+      throw new Error(err.error ? err.error.message : 'エラー ' + resp.status);
+    }
+    var data = await resp.json();
+    var reply = data.content[0].text;
+    history.push({role:'assistant', content:reply});
+    removeTyping();
+    document.getElementById('lbar').style.width = '100%';
+    var rag = detectAgent(reply);
+    var html = reply.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    addAgent(rag.color, rag.em, rag.name, rag.role, html);
+    setTimeout(function(){ document.getElementById('lbar').style.width = '0'; }, 500);
+  } catch(e) {
+    removeTyping();
+    document.getElementById('lbar').style.width = '0';
+    var msg = (e.message.includes('401') || e.message.includes('authentication'))
+      ? 'APIキーが無効です。右上の🔑ボタンでキーを変更してください。'
+      : 'エラー：' + e.message;
+    addSys('⚠️ ' + msg);
+    history.pop();
+  }
+  document.getElementById('sbtn').disabled = false;
+}
+
+function doSend(){
+  var v = document.getElementById('inp').value.trim();
+  if(v) sendMsg(v);
+}
+
+// 自動ログイン
+window.onload = function(){
+  var saved = localStorage.getItem('bak');
+  if(saved && saved.startsWith('sk-ant-')){
+    apiKey = saved;
+    document.getElementById('api').style.display = 'none';
+    document.getElementById('app').classList.add('show');
+    loadSettings();
+    addSys('BRACE AI企業OS 起動完了\nClaude APIに接続しました。\n経営陣ボタン（CEO/CMO/CFO等）を押すと\n設定した数値をもとに判断・提案をします。\n⚙️設定タブから数値を入力してください。');
+  }
+};
+</script>
+</body>
+</html>
